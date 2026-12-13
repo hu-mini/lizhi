@@ -29,7 +29,7 @@ func launch() error {
 func main() {
 	if err := launch(); err != nil {
 		msg, _ := syscall.UTF16PtrFromString("播放器启动失败。\n" + err.Error())
-		title, _ := syscall.UTF16PtrFromString("lizhi")
+		title, _ := syscall.UTF16PtrFromString("Lychee")
 		syscall.NewLazyDLL("user32.dll").NewProc("MessageBoxW").Call(0, uintptr(unsafe.Pointer(msg)), uintptr(unsafe.Pointer(title)), 16)
 		os.Exit(1)
 	}

@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>lizhi</title>
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lychee</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#211923;color:white;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;overflow:hidden}
 #back,body:before{position:fixed;inset:0;z-index:-2;pointer-events:none}
@@ -62,7 +62,7 @@ body[data-face="book"] #lyrics .lit,body[data-face="book"] #title{font-weight:70
 #faces span{display:block;font-size:21px;margin-bottom:2px}
 #prefs #faces button[aria-pressed="true"]{background:#ffebcf;color:#39271c}
 </style>
-<header><div class="brand"><svg viewBox="0 0 28 28" style="stroke-width:3"><path d="M2 12v5m6-10v15M14 3v22M20 9v11m6-9v6"/></svg>lizhi</div><nav><button class="round" id="settings" popovertarget="prefs" title="播放设置" aria-label="播放设置">Aa</button><button class="pill" id="browse">曲库</button><button class="round" id="full" aria-label="全屏"></button></nav></header>
+<header><div class="brand"><svg viewBox="0 0 28 28" style="stroke-width:3"><path d="M2 12v5m6-10v15M14 3v22M20 9v11m6-9v6"/></svg>Lychee</div><nav><button class="round" id="settings" popovertarget="prefs" title="播放设置" aria-label="播放设置">Aa</button><button class="pill" id="browse">曲库</button><button class="round" id="full" aria-label="全屏"></button></nav></header>
 <div popover id="prefs">
 <div class="row"><h2>播放设置</h2><button class="round" id="dismiss" popovertarget="prefs" popovertargetaction="hide"></button></div>
 <div id="faces" role="group" aria-label="歌词字体">
@@ -147,7 +147,7 @@ $('backup').onclick=()=>{
  persist();
  const file=new Blob([localStorage.getItem(key)],{type:'application/json'});
  const link=document.createElement('a');
- link.href=URL.createObjectURL(file);link.download='lizhi-收藏和设置.json';
+ link.href=URL.createObjectURL(file);link.download='Lychee-收藏和设置.json';
  link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000);
 };
 $('restore').onclick=()=>$('backupFile').click();

@@ -46,7 +46,7 @@ def build(args, work):
         for entry in runtime.infolist():
             if entry.is_dir() or entry.filename == 'resources/default_app.asar':
                 continue
-            name = 'lizhi.exe' if entry.filename == 'electron.exe' else entry.filename
+            name = 'Lychee.exe' if entry.filename == 'electron.exe' else entry.filename
             with runtime.open(entry) as src, out.open(name, 'w') as dst:
                 shutil.copyfileobj(src, dst)
         for name in ['main.js', 'package.json']:
@@ -66,7 +66,7 @@ if __name__ == '__main__':
     parser.add_argument('electron', type=Path)
     parser.add_argument('--ico', type=Path)
     parser.add_argument('--png', type=Path)
-    parser.add_argument('--output', type=Path, default=Path('lizhi.exe'))
+    parser.add_argument('--output', type=Path, default=Path('Lychee.exe'))
     args = parser.parse_args()
     if args.output.exists():
         parser.error('输出已存在，请用 --output 指定新文件名')

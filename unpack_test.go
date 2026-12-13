@@ -12,7 +12,7 @@ func TestStartup(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"lizhi.exe", "ffmpeg.dll", "resources/app/main.js", "resources/app/player.html", "resources/app/package.json"} {
+	for _, name := range []string{"Lychee.exe", "ffmpeg.dll", "resources/app/main.js", "resources/app/player.html", "resources/app/package.json"} {
 		if _, err = os.Stat(filepath.Join(filepath.Dir(exe), name)); err != nil {
 			t.Fatal(err)
 		}

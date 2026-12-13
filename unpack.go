@@ -42,7 +42,7 @@ func extract(file *zip.File, dir string) error {
 func prepare(base string) (string, error) {
 	sum := sha256.Sum256(runtimeZip)
 	dir := filepath.Join(base, fmt.Sprintf("player-%x", sum[:10]))
-	exe := filepath.Join(dir, "lizhi.exe")
+	exe := filepath.Join(dir, "Lychee.exe")
 	if _, err := os.Stat(exe); err == nil {
 		return exe, nil
 	}

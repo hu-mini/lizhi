@@ -3,10 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const mac = process.platform === 'darwin';
-app.setName('lizhi');
+app.setName('Lychee');
 if(mac)app.commandLine.appendSwitch('enable-features','HardwareMediaKeyHandling,MediaSessionService');
-const oldProfile=path.join(app.getPath('appData'),'李志音乐库');
-if(!app.commandLine.hasSwitch('user-data-dir') && fs.existsSync(oldProfile)){
+const oldProfile=['李志音乐库','lizhi']
+  .map(name=>path.join(app.getPath('appData'),name))
+  .find(folder=>fs.existsSync(path.join(folder,'Local Storage')));
+if(!app.commandLine.hasSwitch('user-data-dir') && oldProfile){
   app.setPath('userData',oldProfile);
   app.setPath('sessionData',oldProfile);
 }
@@ -52,7 +54,7 @@ function launch(){
     {label:'编辑',submenu:[{label:'撤销',role:'undo'},{label:'剪切',role:'cut'},{label:'拷贝',role:'copy'},{label:'粘贴',role:'paste'},{label:'全选',role:'selectAll'}]},
     {label:'显示',submenu:[{label:'切换全屏',role:'togglefullscreen'},{label:'窗口置顶',type:'checkbox',click:item=>win.setAlwaysOnTop(item.checked)}]}
   ];
-  if(mac)menu.unshift({label:'lizhi',submenu:[{label:'关于lizhi',role:'about'},{label:'隐藏',role:'hide'},{label:'退出',role:'quit'}]});
+  if(mac)menu.unshift({label:'Lychee',submenu:[{label:'关于Lychee',role:'about'},{label:'隐藏',role:'hide'},{label:'退出',role:'quit'}]});
   Menu.setApplicationMenu(Menu.buildFromTemplate(menu));
   openLibrary(root);
 }
