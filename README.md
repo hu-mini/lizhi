@@ -1,14 +1,16 @@
 # lizhi
 
-[下载 Mac 版（Apple 芯片）](https://github.com/hu-mini/lizhi/releases/download/v1.0.0/lizhi.zip) · [下载 Windows x64 单文件版](https://github.com/hu-mini/lizhi/releases/download/v1.0.0/lizhi.exe) · [版本说明与校验值](https://github.com/hu-mini/lizhi/releases/tag/v1.0.0)
+[下载 Mac 版（Apple 芯片）](https://github.com/hu-mini/lizhi/releases/download/v1.0.1/lizhi.zip) · [下载 Windows x64 单文件版](https://github.com/hu-mini/lizhi/releases/download/v1.0.1/lizhi.exe) · [版本说明与校验值](https://github.com/hu-mini/lizhi/releases)
 
 **Mac**（M 系列芯片，macOS 13 及以上）解压 `lizhi.zip`，将 `lizhi.app` 拖入「应用程序」。应用采用本地签名，未经 Apple 公证，macOS 可能阻止首次打开。
+
+**v1.0.1 播放快捷键**　F7 上一首，F8 播放或暂停，F9 下一首。若系统把这排按键用于其他功能，请在播放器前台按住 Fn 再试。
 
 Mac 版默认查找「文稿 → lizhi音乐库」。移动应用后仍可读取原曲库。如果移动了曲库，请在「曲库 → 选择音乐文件夹」中重新关联包含以下四个分类的目录。
 
 **Windows x64** 把 `lizhi.exe` 放进已有音乐库，与 `01 专辑与单曲`、`02 现场`、`03 精选`、`04 补充录音` 四个目录并列，双击启动。首次运行会在本机缓存播放器。找不到曲库时，可在弹窗里选择根目录。
 
-v1.0.0 使用预先生成的曲目索引和歌词，音频和专辑封面从本地读取。文件名和目录结构需与索引一致。点击「曲库」可按歌词搜索，点击歌词可跳转播放，「Aa」提供字号、字体、时间校准和睡眠定时。
+播放器使用预先生成的曲目索引和歌词，音频和专辑封面从本地读取。文件名和目录结构需与索引一致。点击「曲库」可按歌词搜索，点击歌词可跳转播放，「Aa」提供字号、字体、时间校准和睡眠定时。
 
 ## 播放器架构
 

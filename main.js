@@ -4,6 +4,7 @@ const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 const mac = process.platform === 'darwin';
 app.setName('lizhi');
+if(mac)app.commandLine.appendSwitch('enable-features','HardwareMediaKeyHandling,MediaSessionService');
 const oldProfile=path.join(app.getPath('appData'),'李志音乐库');
 if(!app.commandLine.hasSwitch('user-data-dir') && fs.existsSync(oldProfile)){
   app.setPath('userData',oldProfile);

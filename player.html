@@ -121,7 +121,8 @@ const icons={
 function icon(id,name,label){
  const fill=['prev','next','play','pause'].includes(name)?'currentColor':'none';
  $(id).innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="'+fill+'" d="'+icons[name]+'"/></svg>'+(id==='browse'?'曲库':'');
- $(id).title=label;
+ const shortcut={prev:'F7',toggle:'F8',next:'F9'}[id];
+ $(id).title=shortcut?label+' ('+shortcut+')':label;
  $(id).setAttribute('aria-label',label);
 }
 for(const [id,label] of Object.entries({browse:'打开曲库',full:'切换全屏',close:'关闭',shuffle:'随机播放',repeat:'单曲循环',prev:'上一首',next:'下一首',mute:'静音',loud:'最大音量'}))icon(id,id,label);
@@ -293,8 +294,6 @@ function load(i,play=true){
  const song=data[i];
  if('mediaSession' in navigator){
   navigator.mediaSession.metadata=new MediaMetadata({title:song[2],artist:song[3],album:albumName(i)});
-  navigator.mediaSession.setActionHandler('nexttrack',()=>step(1));
-  navigator.mediaSession.setActionHandler('previoustrack',()=>step(-1));
  }
  $('title').textContent=song[2];document.title=song[2]+' · '+song[3];
  $('meta').textContent=song[3]+' · '+albumName(i);
@@ -338,7 +337,7 @@ audio.onended=()=>{
 };
 audio.onplay=()=>icon('toggle','pause','暂停');
 audio.onpause=()=>icon('toggle','play','播放');
-$('toggle').onclick=()=>audio.paused?start():audio.pause();
+$('toggle').onclick=togglePlayback;
 $('next').onclick=()=>step(1);
 $('prev').onclick=()=>step(-1);
 $('repeat').onclick=()=>{
@@ -358,7 +357,39 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 $('browse').onclick=()=>{render();library.showModal();$('row'+current)?.scrollIntoView({block:'center'})};
 $('close').onclick=()=>library.close();
 library.onclick=e=>{if(e.clientX<library.getBoundingClientRect().left)library.close()};
+function togglePlayback(){
+ if(audio.paused)start();
+ else audio.pause();
+}
+function stopPlayback(){
+ audio.pause();
+ audio.currentTime=0;
+ remember();
+}
+const transport={
+ previoustrack:()=>step(-1),nexttrack:()=>step(1),
+ play:start,pause:()=>audio.pause(),stop:stopPlayback
+};
+if('mediaSession' in navigator){
+ const session=navigator.mediaSession;
+ for(const [name,handler] of Object.entries(transport)){
+  try{session.setActionHandler(name,handler)}catch{}
+ }
+ audio.addEventListener('playing',()=>{session.playbackState='playing'});
+ audio.addEventListener('pause',()=>{session.playbackState='paused'});
+}
+const playbackKeys=new Map([
+ ['F7',transport.previoustrack],['F8',togglePlayback],['F9',transport.nexttrack],
+ ['MediaTrackPrevious',transport.previoustrack],['MediaPlayPause',togglePlayback],
+ ['MediaTrackNext',transport.nexttrack],['MediaStop',stopPlayback]
+]);
 document.onkeydown=e=>{
+ const action=playbackKeys.get(e.key)||playbackKeys.get(e.code);
+ if(action&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey){
+  e.preventDefault();
+  if(!e.repeat)action();
+  return;
+ }
  if(library.open||$('prefs').matches(':popover-open'))return;
  if(e.metaKey||e.ctrlKey||e.altKey)return;
  if(e.key==='/' ){e.preventDefault();$('browse').click();search.focus();return}
