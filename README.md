@@ -1,15 +1,22 @@
 # lizhi
 
-[下载 Windows x64 单文件版](https://github.com/hu-mini/lizhi/releases/download/v1.0.0/lizhi.exe) · [版本说明与校验值](https://github.com/hu-mini/lizhi/releases/tag/v1.0.0)
+[下载 Mac 版（Apple 芯片）](https://github.com/hu-mini/lizhi/releases/download/v1.0.0/lizhi.zip) · [下载 Windows x64 单文件版](https://github.com/hu-mini/lizhi/releases/download/v1.0.0/lizhi.exe) · [版本说明与校验值](https://github.com/hu-mini/lizhi/releases/tag/v1.0.0)
 
-把 `lizhi.exe` 放进已有音乐库，与 `01 专辑与单曲`、`02 现场`、`03 精选`、`04 补充录音` 四个目录并列，双击启动。首次运行会在本机缓存播放器。找不到曲库时，可在弹窗里选择根目录。
+**Mac**（M 系列芯片，macOS 13 及以上）解压 `lizhi.zip`，将 `lizhi.app` 拖入「应用程序」。应用采用本地签名，未经 Apple 公证，macOS 可能阻止首次打开。
+
+Mac 版默认查找「文稿 → lizhi音乐库」。移动应用后仍可读取原曲库。如果移动了曲库，请在「曲库 → 选择音乐文件夹」中重新关联包含以下四个分类的目录。
+
+**Windows x64** 把 `lizhi.exe` 放进已有音乐库，与 `01 专辑与单曲`、`02 现场`、`03 精选`、`04 补充录音` 四个目录并列，双击启动。首次运行会在本机缓存播放器。找不到曲库时，可在弹窗里选择根目录。
 
 v1.0.0 使用预先生成的曲目索引和歌词，音频和专辑封面从本地读取。文件名和目录结构需与索引一致。点击「曲库」可按歌词搜索，点击歌词可跳转播放，「Aa」提供字号、字体、时间校准和睡眠定时。
 
 ## 播放器架构
 
+Mac 版直接启动应用包中的 Electron。Windows 单文件版由 Go 启动器准备运行环境。两个版本共用播放器界面。
+
 ```mermaid
 flowchart TD
+    Mac["lizhi.app · macOS"] --> E
     A["lizhi.exe · Go 启动器"] --> B{"已缓存该版本？"}
     B -->|首次运行| C["解压内嵌 runtime.zip 到临时目录"]
     C --> D["重命名为版本缓存目录"]
@@ -36,7 +43,7 @@ flowchart TD
 
 运行组件位于 `%LOCALAPPDATA%\lizhi\Runtime\player-<版本摘要>`。每次启动检查缓存中的 EXE 是否存在。歌词按曲目序号与索引对应，时间单位为秒。内嵌数据在构建时确定，新增歌曲需更新索引并重新构建。
 
-## 从源码构建
+## 从源码构建 Windows 版
 
 请使用 main 分支源码。v1.0.0 标签早于源码提交。需要 Python 3.9+、Go 1.24+、[Electron 45.7.0 Windows x64 ZIP](https://github.com/electron/electron/releases/download/v45.7.0/electron-v45.7.0-win32-x64.zip)，以及带有曲目和歌词数据的本地 `音乐库.html` 和对应音频。
 
