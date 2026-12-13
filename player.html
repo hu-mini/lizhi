@@ -102,9 +102,23 @@ const lyricData=/* BUILD_lyricData */[];
 const $=id=>document.getElementById(id);
 const audio=$('audio'), lyrics=$('lyrics'), library=$('library'), search=$('search'), kind=$('kind'), album=$('album');
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
-const musicRoot=new URLSearchParams(location.search).get('library');
+const musicRoot=new URLSearchParams(location.search).get('library')||'';
 const url=path=>musicRoot+path.split('/').map(encodeURIComponent).join('/');
-const art=i=>url(data[i][9].replace(/[^/]+$/,'cover.jpg'));
+const coverFiles=/* BUILD_coverFiles */[];
+const coverURLs=new Map();
+function setArt(img,i,missing){
+ const file=data[i][9].replace(/[^/]+$/,'cover.jpg');
+ img.onerror=()=>{
+  img.onerror=missing;
+  if(!coverFiles[file]){missing();return}
+  if(!coverURLs.has(file)){
+   const bytes=Uint8Array.from(atob(coverFiles[file]),c=>c.charCodeAt(0));
+   coverURLs.set(file,URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})));
+  }
+  img.src=coverURLs.get(file);
+ };
+ img.src=url(file);
+}
 const albumName=i=>data[i][1].replace(/^\d{4} - /,'');
 const icons={
  heart:'M12 21 3.5 12.5C-2 6 6 0 12 7c6-7 14-1 8.5 5.5Z',
@@ -126,21 +140,35 @@ function icon(id,name,label){
  $(id).setAttribute('aria-label',label);
 }
 for(const [id,label] of Object.entries({browse:'打开曲库',full:'切换全屏',close:'关闭',shuffle:'随机播放',repeat:'单曲循环',prev:'上一首',next:'下一首',mute:'静音',loud:'最大音量'}))icon(id,id,label);
-let current=33, shown=[], queue=data.map((_,i)=>i), random=false, active=-1, hold=0, timed=false;
+// Keep original track identifiers in backups, even when the catalogue changes.
+const trackIds=/* BUILD_trackIds */[];
+const localIndex=new Map(trackIds.map((id,i)=>[id,i]));
+function fromBackup(prefs){
+ const mapList=xs=>(xs||[]).filter(id=>localIndex.has(id)).map(id=>localIndex.get(id));
+ return {...prefs,current:localIndex.get(prefs.current),position:localIndex.has(prefs.current)?prefs.position:0,
+  favorites:mapList(prefs.favorites),recent:mapList(prefs.recent),
+  offsets:Object.fromEntries(Object.entries(prefs.offsets||{}).filter(([id])=>localIndex.has(+id)).map(([id,v])=>[localIndex.get(+id),v]))};
+}
+let current=localIndex.get(33), shown=[], queue=data.map((_,i)=>i), random=false, active=-1, hold=0, timed=false;
 const smooth=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
 const key='lizhi.player.v2';
-let saved={};
-try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
+let saved=window.lycheeSaved;
+if(!saved)try{saved=JSON.parse(localStorage.getItem(key))}catch{}
+saved=fromBackup(saved||{});
+delete window.lycheeSaved;
 const favorites=new Set(saved.favorites||[]);
 const offsets=saved.offsets||{};
 let recent=saved.recent||[],tab=0;
 let lastPosition=saved.position||0;
 function persist(){
  try{
-  localStorage.setItem(key,JSON.stringify({
-   favorites:[...favorites],offsets,recent,size:$('size').value,
-   face:document.body.dataset.face,focus:$('focus').checked,current,position:lastPosition
-  }));
+  const snapshot={
+   favorites:[...favorites].map(i=>trackIds[i]),recent:recent.map(i=>trackIds[i]),
+   offsets:Object.fromEntries(Object.entries(offsets).map(([i,v])=>[trackIds[i],v])),size:$('size').value,
+   face:document.body.dataset.face,focus:$('focus').checked,current:trackIds[current],position:lastPosition
+  };
+  window.webkit?.messageHandlers?.lycheePreferences?.postMessage(snapshot);
+  localStorage.setItem(key,JSON.stringify(snapshot));
  }catch{$('status').textContent='当前浏览器无法保存设置'}
 }
 $('backup').onclick=()=>{
@@ -156,18 +184,22 @@ $('backupFile').onchange=async event=>{
  event.target.value='';
  try{
   if(file.size>1000000)throw Error();
-  const prefs=JSON.parse(await file.text());
-  const valid=n=>Number.isInteger(n)&&n>=0&&n<data.length;
+  let prefs=JSON.parse(await file.text());
+  const valid=n=>Number.isInteger(n)&&n>=0&&n<552;
   if(!Array.isArray(prefs.favorites)||!prefs.favorites.every(valid)||
      !Array.isArray(prefs.recent)||!prefs.recent.every(valid)||!prefs.offsets||
      !Object.entries(prefs.offsets).every(([i,n])=>valid(Number(i))&&Number.isFinite(n))||
      !Number.isFinite(Number(prefs.size)))throw Error();
+  prefs=fromBackup(prefs);
   for(const i of prefs.favorites)favorites.add(i);
   recent=[...new Set([...recent,...prefs.recent])].slice(0,100);
   Object.assign(offsets,prefs.offsets);
   $('size').value=prefs.size;
   $('focus').checked=!!prefs.focus;
   if(faces.some(b=>b.dataset.face===prefs.face))chooseFace(prefs.face);
+  if(audio.paused&&valid(prefs.current)&&Number.isFinite(prefs.position)&&prefs.position>=0){
+   load(prefs.current,false);lastPosition=prefs.position;audio.currentTime=lastPosition;
+  }
   showHeart();showOffset();applyStyle();
   $('status').textContent='已合并收藏和最近播放，已导入歌词设置';
   persist();
@@ -285,10 +317,20 @@ function time(){
  $('elapsed').textContent=clock(audio.currentTime);
  progress($('seek'));sync();
 }
+let playAttempt=0;
+function playbackFailed(){
+ audio.pause();
+ icon('toggle','play','播放');
+ $('meta').textContent='播放失败，请检查音频文件';
+}
+audio.addEventListener('error',()=>{if(audio.error)playbackFailed()});
 function start(){
- audio.play().catch(e=>{if(e.name!=='AbortError')$('meta').textContent='播放失败，请检查音频文件'});
+ const attempt=++playAttempt;
+ if(audio.error)audio.load();
+ audio.play().catch(e=>{if(attempt===playAttempt&&e.name!=='AbortError')playbackFailed()});
 }
 function load(i,play=true){
+ ++playAttempt;
  current=i;
  if(play)lastPosition=0;
  const song=data[i];
@@ -298,13 +340,13 @@ function load(i,play=true){
  $('title').textContent=song[2];document.title=song[2]+' · '+song[3];
  $('meta').textContent=song[3]+' · '+albumName(i);
  for(const id of ['title','meta'])$(id).title=$(id).textContent;
- $('cover').onerror=()=>{
+ setArt($('cover'),i,()=>{
   $('cover').onerror=null;
   $('back').style.visibility='hidden';
   $('cover').src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#473444"/><circle cx="50" cy="50" r="39" fill="#231e26"/><circle cx="50" cy="50" r="14" fill="#e4af72"/><circle cx="50" cy="50" r="3" fill="#473444"/></svg>');
- };
+ });
  $('back').style.visibility='visible';
- $('back').src=$('cover').src=art(i);
+ setArt($('back'),i,()=>{$('back').style.visibility='hidden'});
  audio.src=url(song[9]);
  drawLyrics();time();showHeart();showOffset();
  if(play)start();
@@ -329,13 +371,17 @@ $('sleep').onchange=()=>{
  },minutes*60000);
 };
 audio.onended=()=>{
+ if(audio.error||!audio.ended)return;
  if($('sleep').value==='-1'){
   $('sleep').value='0';audio.loop=$('repeat').classList.contains('active');
   remember();return;
  }
  step(1);
 };
-audio.onplay=()=>icon('toggle','pause','暂停');
+audio.addEventListener('playing',()=>{
+ icon('toggle','pause','暂停');
+ $('meta').textContent=data[current][3]+' · '+albumName(current);
+});
 audio.onpause=()=>icon('toggle','play','播放');
 $('toggle').onclick=togglePlayback;
 $('next').onclick=()=>step(1);
@@ -356,7 +402,7 @@ audio.onvolumechange=()=>{
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
 $('browse').onclick=()=>{render();library.showModal();$('row'+current)?.scrollIntoView({block:'center'})};
 $('close').onclick=()=>library.close();
-library.onclick=e=>{if(e.clientX<library.getBoundingClientRect().left)library.close()};
+library.onclick=e=>{if(e.target===library&&e.clientX<library.getBoundingClientRect().left)library.close()};
 function togglePlayback(){
  if(audio.paused)start();
  else audio.pause();
@@ -378,6 +424,14 @@ if('mediaSession' in navigator){
  audio.addEventListener('playing',()=>{session.playbackState='playing'});
  audio.addEventListener('pause',()=>{session.playbackState='paused'});
 }
+function publishPlayback(){
+ const song=data[current];
+ window.webkit?.messageHandlers?.lycheeState?.postMessage({
+  title:song[2],artist:song[3],album:albumName(current),playing:!audio.paused,
+  duration:audio.duration||song[6],position:audio.currentTime
+ });
+}
+for(const event of ['playing','pause','seeked','ended'])audio.addEventListener(event,publishPlayback);
 const playbackKeys=new Map([
  ['F7',transport.previoustrack],['F8',togglePlayback],['F9',transport.nexttrack],
  ['MediaTrackPrevious',transport.previoustrack],['MediaPlayPause',togglePlayback],
@@ -419,7 +473,7 @@ function render(){
   shown.push(i);
   const row=document.createElement('button');
   row.id='row'+i;row.className='song'+(i===current?' on':'');
-  const img=new Image();img.loading='lazy';img.alt='';img.src=art(i);img.onerror=()=>img.style.visibility='hidden';
+  const img=new Image();img.loading='lazy';img.alt='';setArt(img,i,()=>img.style.visibility='hidden');
   const name=document.createElement('span'),sub=document.createElement('small'),duration=document.createElement('b');
   name.textContent=r[2];sub.textContent=r[1];
   if(!byTitle)sub.textContent+=' · “'+lyricIndex[i].slice(Math.max(0,match-5),match+query.length+8)+'”';duration.textContent=clock(r[6]);

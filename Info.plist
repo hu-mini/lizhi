@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleName</key><string>Lychee</string>
+<key>CFBundleDisplayName</key><string>Lychee</string>
+<key>CFBundleExecutable</key><string>Lychee</string>
+<key>CFBundleIconFile</key><string>F.icns</string>
+<key>CFBundleIdentifier</key><string>local.liangying.lychee.native</string>
+<key>CFBundleVersion</key><string>1.0.8</string>
+<key>CFBundleShortVersionString</key><string>1.0.8</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>NSHighResolutionCapable</key><true/>
+<key>LSMinimumSystemVersion</key><string>13.0</string>
+<key>NSDocumentsFolderUsageDescription</key><string>播放你选择的本地音乐库。</string>
+</dict></plist>

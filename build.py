@@ -1,5 +1,6 @@
 """Build the Windows x64 portable player with an existing local library."""
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -23,11 +24,19 @@ def render(index):
     ]
     if not tracks or len(tracks) != len(lyrics):
         raise ValueError('曲目与歌词条目数量不匹配')
-    for row in tracks:
+    ids = [i for i, row in enumerate(tracks) if row[2] != '青春']
+    original = tracks
+    tracks = [tracks[i] for i in ids]
+    lyrics = [lyrics[i] for i in ids]
+    covers = {}
+    for row in original:
         relative = Path(row[9])
-        if relative.is_absolute() or '..' in relative.parts or not (index.parent / relative).is_file():
+        if relative.is_absolute() or '..' in relative.parts or (row[2] != "青春" and not (index.parent / relative).is_file()):
             raise ValueError(f'找不到曲库内的文件 {relative}')
-    for key, value in [('data', tracks), ('lyricData', lyrics)]:
+        cover = (relative.parent / 'cover.jpg').as_posix()
+        if cover not in covers and (index.parent / cover).is_file():
+            covers[cover] = base64.b64encode((index.parent / cover).read_bytes()).decode()
+    for key, value in [('data', tracks), ('lyricData', lyrics), ('trackIds', ids), ('coverFiles', covers)]:
         encoded = json.dumps(value, ensure_ascii=False, separators=(',', ':'))
         template = template.replace('/* BUILD_' + key + ' */[]', encoded.replace('<', r'\u003c'))
     return template
@@ -49,7 +58,7 @@ def build(args, work):
             name = 'Lychee.exe' if entry.filename == 'electron.exe' else entry.filename
             with runtime.open(entry) as src, out.open(name, 'w') as dst:
                 shutil.copyfileobj(src, dst)
-        for name in ['main.js', 'package.json']:
+        for name in ['main.js', 'package.json', 'setup.html']:
             out.write(SOURCE / name, 'resources/app/' + name)
         out.writestr('resources/app/player.html', player)
         if args.png:
@@ -64,8 +73,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('index', type=Path)
     parser.add_argument('electron', type=Path)
-    parser.add_argument('--ico', type=Path)
-    parser.add_argument('--png', type=Path)
+    parser.add_argument('--ico', type=Path, default=SOURCE / 'icon.ico')
+    parser.add_argument('--png', type=Path, default=SOURCE / 'icon.png')
     parser.add_argument('--output', type=Path, default=Path('Lychee.exe'))
     args = parser.parse_args()
     if args.output.exists():
